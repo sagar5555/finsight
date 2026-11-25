@@ -25,7 +25,7 @@ Keep its specific words: product, payment method, loyalty tier, time period, act
 Output only the query on one line: no quotes, no explanations, no apologies."""
 
 # Wording matters for small models: phrased as "is this relevant?", llama3.2 answered "no" to every
-# excerpt; phrased as an off-topic filter it grades correctly (see docs/REFERENCE_EVAL.md).
+# excerpt; phrased as an off-topic filter it grades correctly.
 GRADE = """ROLE: grade
 You filter search results for a shop's customer support.
 Reply "no" if the QUESTION has nothing to do with the topic of the POLICY EXCERPT.
