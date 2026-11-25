@@ -1,14 +1,26 @@
-# FinSight AI
+# FinSight AI - Compliance-Aware Financial Research Copilot
 
-### Compliance-Aware Financial Research Copilot for Banking & Financial Services · Capstone 1
+### Capstone 1 - A cited, guardrailed RAG copilot for bank research, credit and compliance teams
 
+![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.143-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.66-FF4B4B?logo=streamlit&logoColor=white)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-1.5-FF6F00)
+![LLM](https://img.shields.io/badge/LLM-Ollama%20%7C%20Groq-000000)
+![LangChain](https://img.shields.io/badge/LangChain-1.4%20experiment-1C3C3C)
+![Monitoring](https://img.shields.io/badge/Monitoring-Prometheus%20%2B%20Grafana-E6522C)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-minikube-326CE5?logo=kubernetes&logoColor=white)
+![Tests](https://img.shields.io/badge/acceptance%20tests-92-blue)
+![Cost](https://img.shields.io/badge/Cost-%E2%82%B90-success)
 
 > [!IMPORTANT]
-> **This is a hands-on capstone: you build the core of this system.** The *scaffolding* is provided and works today: API, UI, LLM clients, document loaders, metric definitions, helper scripts, Docker setup and 92 acceptance tests. In the 13 Python files you work on, most of the code is **not written yet**. Every function has a `"""[W1] TODO ..."""` docstring that explains what to build; most also give you a few starter lines and numbered `# TODO` steps. At the start 89 of the 92 tests fail. **That is expected: the failing tests are your to-do list.**
+> **This is the learner project. The GenAI core is NOT implemented yet - building it is your capstone.**
 >
-> Status labels used throughout this README: **Provided** = implemented and working now. **You build** = specified by the TODO docstrings and acceptance tests, implemented by you. **Future** = proposed enhancement, not part of the project.
-
-**Start here:** [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) (business scenario, weekly milestones, submission checklist, grading rubric).
+> - The platform around the core is **provided and runs**: REST API, Streamlit UI, Ollama and Groq clients, document loaders, metric definitions, the evaluation harness, helper scripts (`doctor`, `progress`, `ingest`), Docker files and 92 acceptance tests.
+> - The core is **unfinished**: 54 functions in 13 files contain a `"""[W1] TODO ..."""` docstring, most also a few starter lines and numbered `# TODO` steps, and end with `raise NotImplementedError(...)` naming the task (for example `"W1: implement _sections"`). You write the rest. On a fresh clone **89 of the 92 tests fail**, and an API request that reaches an unfinished function returns **HTTP 501** naming the missing TODO. This is expected.
+> - This README describes the **finished system you will build**. Status labels: **Provided** = works now, **You build** = does not work until you implement it, **Future** = proposed enhancement only.
+>
+> **Start here:** read [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) (scenario, weekly milestones, rubric), see the [Build Roadmap](#15-build-roadmap-your-tasks) for every function you write, and run `python -m scripts.progress` to track your progress.
 
 ---
 
