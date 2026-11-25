@@ -1,360 +1,971 @@
-# FinSight AI - Capstone 1
+# FinSight AI
 
-**A compliance-aware financial research copilot for a bank.** Analysts ask questions about annual reports, quarterly results, investor presentations and regulatory circulars, and get answers that cite the exact document, page and section, with PII masking, prompt-injection protection, semantic caching, model routing, automated evaluation and full LLMOps.
+### Compliance-Aware Financial Research Copilot for Banking & Financial Services · Capstone 1
 
-Built entirely with free, open-source tools (Ollama, ChromaDB, FastAPI, Streamlit, Docker, minikube, GitHub Actions, Prometheus, Grafana).
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.143-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.66-FF4B4B?logo=streamlit&logoColor=white)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-1.5-FF6F00)
+![LLM](https://img.shields.io/badge/LLM-Ollama%20%7C%20Groq-000000)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-minikube-326CE5?logo=kubernetes&logoColor=white)
+![Cost](https://img.shields.io/badge/Cost-%E2%82%B90-success)
 
 > [!IMPORTANT]
-> **This is a project for you to build.** Only the *scaffolding* is provided (API, UI, LLM clients, document loaders, metric definitions, helper scripts, tests) so you can focus on the GenAI engineering.
-> In the 13 Python files you work on, most of the code is **not written**. Every function has a `"""[W1] TODO ..."""` docstring that explains what to build; most also give you a few starter lines and numbered `# TODO` steps for the rest. You write the remaining code and replace the final `raise NotImplementedError` (for example `W1: implement _sections`).
-> At the start 89 of the 92 tests fail. **That is expected: the failing tests are your to-do list.** Your goal is 92/92 by the end of Week 3.
+> **This is a hands-on capstone: you build the core of this system.** The *scaffolding* is provided and works today: API, UI, LLM clients, document loaders, metric definitions, helper scripts, Docker setup and 92 acceptance tests. In the 13 Python files you work on, most of the code is **not written yet**. Every function has a `"""[W1] TODO ..."""` docstring that explains what to build; most also give you a few starter lines and numbered `# TODO` steps. At the start 89 of the 92 tests fail. **That is expected: the failing tests are your to-do list.**
+>
+> Throughout this README: ✅ **Provided** = implemented and working now · 🛠 **You build** = specified by the TODO docstrings and acceptance tests, implemented by you · 🔭 **Future** = proposed enhancement, not part of the project.
 
-📄 **Read first: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md)**: business scenario, weekly milestones, submission checklist and grading rubric.
-
----
-
-## Contents
-
-1. [What you will build](#1-what-you-will-build)
-2. [Provided vs. you build](#2-provided-vs-you-build)
-3. [Setup](#3-setup)
-4. [Your tasks, week by week](#4-your-tasks-week-by-week)
-5. [Daily workflow](#5-daily-workflow)
-6. [How you are assessed](#6-how-you-are-assessed)
-7. [Project structure](#7-project-structure)
-8. [API reference (provided)](#8-api-reference-provided)
-9. [Configuration](#9-configuration)
-10. [Troubleshooting](#10-troubleshooting)
-11. [License](#11-license)
+📄 **Start here:** [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) (business scenario, weekly milestones, submission checklist, grading rubric).
 
 ---
 
-## 1. What you will build
+## Table of Contents
 
-Because the copilot is for a **regulated financial institution**, it must meet a higher bar than a normal chatbot:
+1. [Project Overview](#1-project-overview)
+2. [Business Problem](#2-business-problem)
+3. [Project Objectives](#3-project-objectives)
+4. [Key Features](#4-key-features)
+5. [Architecture Diagram](#5-architecture-diagram)
+6. [Technology Stack](#6-technology-stack)
+7. [Project Folder Structure](#7-project-folder-structure)
+8. [Data Storage Design](#8-data-storage-design)
+9. [API Documentation](#9-api-documentation)
+10. [Security Implementation](#10-security-implementation)
+11. [CI/CD Pipeline](#11-cicd-pipeline)
+12. [Deployment Architecture](#12-deployment-architecture)
+13. [Monitoring & Logging](#13-monitoring--logging)
+14. [Installation & Setup](#14-installation--setup)
+15. [Build Roadmap: Your Tasks](#15-build-roadmap-your-tasks)
+16. [Challenges & Learnings](#16-challenges--learnings)
+17. [Future Enhancements](#17-future-enhancements)
+18. [Project Process Flow Diagrams](#18-project-process-flow-diagrams)
+19. [Datasets & Data Sources](#19-datasets--data-sources)
+20. [License](#20-license)
 
-| Requirement | How FinSight AI meets it |
+---
+
+## 1. Project Overview
+
+| | |
 | --- | --- |
-| Every answer is traceable | Citations `[n]` to document, page and section |
-| It never invents numbers | Answers only from retrieved sources; says *"I could not find this in the provided documents."* otherwise |
-| Customer PII never reaches an LLM | PAN, Aadhaar, card, IFSC, phone, account and email masked first (DPDP Act) |
-| It resists prompt injection | Malicious instructions are detected and blocked |
-| No investment advice | Advice questions get a regulatory disclaimer |
-| It runs cheaply | Simple questions go to a small model; repeated questions come from a cache |
+| **Project Name** | FinSight AI (`finsight-ai`, version 1.0.0) |
+| **Domain** | Banking, Financial Services & Insurance (BFSI) |
+| **Type** | Retrieval-Augmented Generation (RAG) platform with guardrails and LLMOps |
+| **Target Users** | Research analysts, credit officers and compliance teams of a regulated bank |
+| **Delivery** | Individual capstone, 3 weeks, after Module 6 (LLM Application Development) |
+| **Running cost** | ₹0. Every model, database and tool is free and open source |
 
-### Target architecture
+### Project Description
+FinSight AI answers natural-language questions about annual reports, quarterly results, investor presentations and regulatory circulars. Every answer is generated **only from the uploaded documents** and cites the exact **document, page and section**. Before any text reaches a language model, the system blocks prompt-injection attempts and masks customer PII. Simple questions go to a small, cheap model, analytical questions to a stronger one, and repeated questions are answered from a semantic cache.
 
-Boxes marked 🛠 are what you implement; everything else is provided.
+### Architecture
+FinSight AI is a **modular, layered Python application** with a REST API in front of a single orchestration engine:
+
+| Layer | Component | Responsibility | Status |
+| --- | --- | --- | --- |
+| Presentation | Streamlit UI (`ui/streamlit_app.py`) | Upload documents, chat, view citations, text analytics | ✅ Provided |
+| API | FastAPI (`finsight/api/main.py`) | REST endpoints, API-key check, error mapping, metrics middleware, background auto-ingest | ✅ Provided |
+| Orchestration | RAG engine (`finsight/rag/engine.py`) | Ingestion, retrieval, guardrails, memory, cache, routing, generation, grounding | 🛠 You build |
+| Retrieval | Vector store + hybrid search (`finsight/retrieval/`) | ChromaDB dense search, BM25 keyword search, Reciprocal Rank Fusion, re-ranking | 🛠 You build |
+| Safety | Guardrails (`finsight/guardrails/`) | PII masking, injection and advice detection, citation validation | 🛠 You build |
+| Cost | Semantic cache, model router (`finsight/cache/`, `finsight/llm/router.py`) | Reuse answers; small vs. strong model with fallback | 🛠 You build |
+| Models | LLM and embedding clients (`finsight/llm/providers.py`) | Ollama and Groq chat clients, Ollama embeddings | ✅ Provided |
+| Ingestion | Loaders + chunker (`finsight/ingestion/`) | PDF/Markdown/text loading ✅; structure-aware chunking 🛠 | ✅ / 🛠 |
+| Observability | Prometheus metrics (`finsight/observability/metrics.py`) | Request, latency, token, routing, cache and guardrail metrics | ✅ Provided |
+
+### Project Purpose
+To give learners an end-to-end, production-style GenAI engineering project in a regulated domain, covering RAG, guardrails, cost optimisation, evaluation, containerisation, Kubernetes, CI/CD and observability, using only free tools.
+
+### Business Value
+Analysts spend around 30 minutes searching PDFs for a single figure, such as *"How did the Gross NPA of this lender move over the last five quarters?"*. Once built, FinSight AI answers in seconds, with an audit trail back to the source page and controls that a compliance team requires.
+
+### High-Level Summary
+Documents are loaded, split into section-aware chunks, embedded and indexed in ChromaDB and a BM25 keyword index. A question passes through input guardrails, follow-up rewriting, the semantic cache, hybrid retrieval, the model router, grounded generation and output guardrails, and returns an answer with citations, routing reasons, token usage and latency. Quality is measured on a golden question set and enforced in CI.
+
+---
+
+## 2. Business Problem
+
+### What problem this project solves
+Banks read hundreds of pages of disclosures and circulars every day. Finding a figure, comparing it across periods or confirming a regulatory requirement is slow, manual and error-prone.
+
+### Existing challenges and limitations of current approaches
+
+| Challenge | Limitation of existing approaches | Business impact |
+| --- | --- | --- |
+| Information is spread across long PDFs | Manual search and keyword search miss context | Hours spent on look-ups instead of analysis |
+| Generic chatbots hallucinate numbers | No grounding, no citations | Unverifiable answers are a **compliance and reputational risk** |
+| Questions and documents can contain customer PII | Text is sent to an LLM unfiltered | Possible breach of **DPDP Act** obligations |
+| LLMs follow malicious instructions | No prompt-injection defence | Manipulated or leaked output |
+| Users ask for investment advice | Chatbots answer anyway | Regulatory exposure |
+| One large model for every question | No routing, no caching | Cost and latency grow with usage |
+
+### How this implementation addresses them
+Grounded generation with mandatory `[n]` citations and a fixed refusal sentence; PII masking **before** embedding or any LLM call; pattern-based injection blocking; an investment-advice disclaimer; an explainable small/strong router with fallback; a semantic cache; and an evaluation harness that can fail the CI pipeline when quality drops.
+
+---
+
+## 3. Project Objectives
+
+| Category | Objectives |
+| --- | --- |
+| **Primary** | Answer financial questions accurately, with verifiable citations to document, page and section |
+| **Technical** | Hybrid retrieval (dense + BM25 + RRF), optional cross-encoder re-ranking, versioned prompts, conversation memory, automated evaluation, containerised deployment, Prometheus metrics |
+| **Business** | Shorter research time, lower compliance risk, near-zero inference cost through routing and caching |
+| **Automation** | Background auto-ingest at API start-up, an evaluation quality gate in CI, Docker smoke tests, auto-provisioned Grafana |
+| **Expected outcomes** | 92/92 acceptance tests, retrieval hit-rate@5 ≥ 0.90, answer accuracy ≥ 0.70, 100% of injections blocked, 100% of out-of-scope questions refused, a running Kubernetes deployment and an LLMOps dashboard |
+
+---
+
+## 4. Key Features
+
+| Feature | Description | Business Benefit | Status |
+| --- | --- | --- | --- |
+| 📥 **Document loading** | PDF (text + tables via pdfplumber), Markdown and text; page markers; scanned PDFs rejected with an OCR hint | Works with real disclosures | ✅ Provided |
+| ✂️ **Structure-aware chunking** | Recursive splitting with overlap, markdown section paths, tables kept whole, citation metadata | Context keeps its meaning and its source | 🛠 You build |
+| 🔎 **Hybrid retrieval** | ChromaDB cosine search + BM25 keyword search fused with Reciprocal Rank Fusion (k = 60) | Finds both meaning and exact jargon (GNPA, CRAR) | 🛠 You build |
+| 🎯 **Re-ranking** | Optional cross-encoder `ms-marco-MiniLM-L-6-v2` (model loading ✅, scoring 🛠) | Higher precision in the final 5 chunks | ✅ / 🛠 |
+| 📌 **Grounded answers** | Answers only from numbered sources, `[n]` citations, exact refusal sentence | Auditable answers, no invented numbers | 🛠 You build |
+| 🔁 **Self-correction** | Invalid citations trigger one retry on the strong model; unverified answers are flagged | Fewer ungrounded answers reach users | 🛠 You build |
+| 💬 **Conversation memory** | Follow-ups ("and in Q1?") rewritten into standalone questions | Natural multi-turn research | 🛠 You build |
+| 🛡️ **PII masking** | PAN, Aadhaar, card (Luhn-checked), IFSC, phone, account, email | DPDP-aligned data protection | 🛠 You build |
+| 🚫 **Injection blocking** | Pattern-based detection; the API returns HTTP 422 | Protects system behaviour | 🛠 You build |
+| ⚖️ **Advice disclaimer** | Investment-advice questions get a regulatory disclaimer | Regulatory compliance | 🛠 You build |
+| 🧠 **Semantic cache** | SQLite + NumPy, cosine ≥ 0.95, 24 h TTL, scoped by document filter | Repeated questions cost nothing | 🛠 You build |
+| 🔀 **Model router** | Rule-based complexity score with human-readable reasons and fallback | Lower cost and latency | 🛠 You build |
+| 🏷️ **Financial analytics** | Sentiment (FinBERT or lexicon) ✅; financial NER regexes + optional spaCy 🛠 | Structured insight from text | ✅ / 🛠 |
+| 📊 **Evaluation harness** | Hit-rate, MRR, accuracy, citation, refusal and guardrail rates, ROUGE-L, relevancy, optional LLM-as-judge; `--min-*` gates | Measurable, regression-tested quality | ✅ harness / 🛠 metrics |
+| 🔐 **API-key authentication** | Optional `X-API-Key` header on all `/v1/*` endpoints | Controlled access | ✅ Provided |
+| 📈 **Observability** | Prometheus counters, histograms and a gauge at `/metrics`; Grafana provisioning | LLMOps visibility | ✅ metrics / 🛠 dashboard |
+| 🐳 **Containers & Kubernetes** | Multi-stage non-root images, Compose stack, Ollama on minikube ✅; API/UI manifests + HPA 🛠 | Repeatable deployment | ✅ / 🛠 |
+| 🧪 **LoRA fine-tuning (bonus)** | Qwen2.5-0.5B on free Colab, served through Ollama | Cheaper domain-tuned small tier | 🛠 Bonus |
+
+---
+
+## 5. Architecture Diagram
+
+### System architecture
 
 ```mermaid
 flowchart LR
-    User([Analyst]) --> UI[Streamlit UI]
-    UI --> API[FastAPI]
-    subgraph Engine["Query pipeline - finsight/rag/engine.py 🛠"]
+    User(["Analyst"]) --> UI["Streamlit UI :8501"]
+    UI -->|"REST + optional X-API-Key"| API["FastAPI :8000"]
+
+    subgraph ENGINE["FinSightEngine - finsight/rag/engine.py"]
         direction TB
-        G1["1. Input guardrails 🛠<br/>injection + PII mask"]
-        MEM["2. Follow-up rewriting 🛠"]
-        C["3. Semantic cache 🛠"]
-        R["4. Hybrid search 🛠<br/>Chroma + BM25 + RRF"]
-        RR["5. Re-ranker 🛠 (optional)"]
-        RT["6. Model router 🛠<br/>small / strong"]
-        GEN["7. Grounded answer<br/>system prompt 🛠"]
-        G2["8. Output guardrails 🛠<br/>citations, PII, advice"]
-        G1 --> MEM --> C --> R --> RR --> RT --> GEN --> G2
+        G1["Input guardrails<br/>injection check + PII mask"]
+        MEM["Follow-up rewriting"]
+        CACHE["Semantic cache"]
+        RET["Hybrid retrieval<br/>dense + BM25 + RRF"]
+        RR["Re-ranker"]
+        ROUTE["Model router"]
+        GEN["Grounded generation"]
+        G2["Output guardrails<br/>citations, PII, disclaimer"]
+        G1 --> MEM --> CACHE --> RET --> RR --> ROUTE --> GEN --> G2
     end
-    API --> Engine
-    R <--> DB[(ChromaDB + BM25)]
-    RT --> LLM[Ollama / Groq]
-    API -->|/metrics| PROM[Prometheus] --> GRAF["Grafana dashboard 🛠"]
+
+    API --> ENGINE
+    RET <--> CHROMA[("ChromaDB<br/>storage/chroma")]
+    RET <--> BM25[("BM25 index<br/>in memory")]
+    CACHE <--> SQLITE[("SQLite<br/>storage/semantic_cache.sqlite")]
+    ROUTE --> OLLAMA["Ollama<br/>llama3.2 / llama3.1:8b"]
+    ROUTE -.->|optional| GROQ["Groq free tier"]
+    RET --> EMB["nomic-embed-text<br/>via Ollama"]
+    API -->|"/metrics"| PROM["Prometheus"] --> GRAF["Grafana"]
 ```
 
----
+### Architecture overview and component responsibilities
+- **Streamlit UI** calls the API only (`FINSIGHT_API_URL`). It uploads files, lists documents, sends questions with chat history, document filters, cache and tier options, shows citations, and calls the analytics endpoints.
+- **FastAPI** validates input with Pydantic, enforces the optional API key, maps engine errors to HTTP codes (422 guardrail, 501 unfinished TODO, 503 model unavailable), counts requests per endpoint and runs auto-ingest in a background thread.
+- **FinSightEngine** is the single orchestration point. It receives every component through its constructor (dependency injection), which is how the tests replace models with deterministic fakes.
+- **ChromaDB** is the source of truth for vectors, text and metadata; the **BM25 index** is rebuilt from Chroma in memory, so both indexes stay consistent without extra infrastructure.
+- **Model clients** speak to Ollama's `/api/chat` and `/api/embed` endpoints or to Groq's OpenAI-compatible API over HTTP (httpx). Embeddings get nomic's `search_query:` / `search_document:` task prefixes.
 
-## 2. Provided vs. you build
+### Request flow and data flow
+1. **Ingestion:** file → loader (pages, tables) → chunker → embeddings → ChromaDB upsert → BM25 rebuild → cache cleared.
+2. **Query:** question → guardrails → rewrite → embedding → cache lookup → hybrid retrieval → re-rank → routing → generation → citation validation (retry once) → output guardrails → cache store → JSON response.
+3. **Observability:** every request, LLM call, cache lookup, routing decision and guardrail event updates a Prometheus metric.
 
-| ✅ Provided (do not spend time here) | 🛠 You build (graded) |
+### Important architectural decisions
+| Decision | Reason |
 | --- | --- |
-| Configuration (`finsight/config.py`) | Structure-aware chunking (splitting, sections, tables, metadata) |
-| Ollama + Groq LLM and embedding clients | Chroma vector store + BM25 index, dense and keyword search, Reciprocal Rank Fusion, re-ranking |
-| PDF / Markdown / text loaders | Explainable small/strong model router (rules + fallback) |
-| FastAPI app and all endpoints | Financial NER patterns (money, percent, fiscal periods, banking metrics) and extraction |
-| Streamlit UI | Production system prompt and prompt builders |
-| Sentiment analysis, Prometheus metric definitions | RAG engine: setup, ingestion, retrieval, query pipeline, follow-up rewriting |
-| Evaluation harness (`evaluation/run_eval.py`) | PII masking, injection and advice detection, citation validation |
-| Dockerfiles, Docker Compose, Prometheus config | Semantic cache |
-| Ollama part of the Kubernetes manifest | Answer metrics (tokens, ROUGE-L, cosine, relevancy), 30+ question golden set, experiments |
-| 4 sample documents, 92 acceptance tests | LangChain comparison experiment |
-| Helper scripts: `doctor`, `progress`, `ingest` | API + UI Kubernetes manifests, CI quality gate, Grafana dashboard |
-| | README, evaluation report, demo video |
+| Embedded ChromaDB + in-memory BM25 | Zero extra servers; one process owns the index (ingest through the API while it runs) |
+| Reciprocal Rank Fusion | Dense and BM25 scores are on different scales; RRF combines ranks, so no normalisation is needed |
+| Rule-based router | Explainable, free to compute, testable |
+| Constructor dependency injection | Fast, deterministic tests with fake models; no GPU or model download in CI |
+| Background auto-ingest | `/health` answers immediately, so Kubernetes liveness probes do not kill the pod during indexing |
+
+> **Disclaimer:** The project architecture and diagrams are provided for educational purposes to help learners understand the overall system design, component interactions, and application workflow. They are intended as a learning reference and may not necessarily represent the exact architecture used in a production enterprise environment.
+>
+> The diagrams show the **target architecture** defined by the provided code, the TODO docstrings and the acceptance tests. Components marked 🛠 in this README become functional only after you implement them.
 
 ---
 
-## 3. Setup
+## 6. Technology Stack
 
-About 20 minutes, all free.
+### Frontend
+| Technology | Purpose |
+| --- | --- |
+| Streamlit 1.66 | Analyst UI: upload, document filter, chat with citations, model/cache options, text analytics |
 
-### 3.1 Get your own copy
-Work in **your own public GitHub repository**: create a new repository and push a copy of this one to it (keep the folder structure). You work inside `Capstone-1-FinSight-AI/`. Its CI workflow is [`.github/workflows/capstone-1-finsight-ai.yml`](../.github/workflows/capstone-1-finsight-ai.yml) at the repository root, and it runs the tests in your copy.
+### Backend
+| Technology | Purpose |
+| --- | --- |
+| Python 3.12 | Core language (`requires-python >=3.11,<3.13`) |
+| FastAPI 0.143 + Uvicorn 0.54 | REST API with OpenAPI docs at `/docs` |
+| Pydantic 2.14 / pydantic-settings 2.16 | Request validation; `FINSIGHT_`-prefixed configuration |
+| httpx 0.28 | HTTP clients for Ollama and Groq |
+| pypdf 6.20, pdfplumber 0.11 | PDF text and table extraction |
+| rank-bm25 0.2 | BM25 keyword retrieval |
+| NumPy | Vector maths for the semantic cache and metrics |
+| Ollama models `llama3.2`, `llama3.1:8b`, `nomic-embed-text` | Small tier, strong tier, embeddings |
+| Groq API (optional) | Hosted strong tier, e.g. `llama-3.3-70b-versatile` |
+| sentence-transformers, transformers, spaCy (optional, `requirements-ml.txt`) | Cross-encoder re-ranker, FinBERT sentiment, spaCy NER |
+| LangChain 1.4 (`requirements-experiments.txt`) | Framework comparison experiment (`EnsembleRetriever`, LCEL) |
+| PEFT, Transformers, Datasets (bonus, Colab) | LoRA fine-tuning |
 
-### 3.2 Install the prerequisites
-| Tool | Install | Needed for |
+### Database
+| Technology | Purpose |
+| --- | --- |
+| ChromaDB 1.5 (embedded, persistent) | Chunk vectors, text and metadata, cosine distance |
+| SQLite (Python standard library) | Semantic cache storage |
+| Local filesystem | `storage/` (index and cache), `data/uploads/` (uploaded files) |
+
+### DevOps
+| Technology | Purpose |
+| --- | --- |
+| Docker (multi-stage, non-root UID 10001) | API and UI images |
+| Docker Compose | Local stack: API, UI, Prometheus, Grafana, optional Ollama profile |
+| Kubernetes (minikube or kind) | Namespace, ConfigMap, Secret, PVCs, Deployments, Services, HPA |
+| GitHub Actions | Lint (ruff), tests (pytest), evaluation gate and Docker smoke test |
+| ruff, pytest | Linting/formatting and 92 acceptance tests |
+
+### Monitoring & Logging
+| Technology | Purpose |
+| --- | --- |
+| prometheus-client 0.26 | Application metrics at `/metrics` |
+| Prometheus 3.4 | Scrapes the API every 15 s |
+| Grafana OSS 12.0 | Dashboards with an auto-provisioned Prometheus data source |
+| Python `logging` | Application logs (ingestion, LLM failures, auto-ingest status) |
+
+---
+
+## 7. Project Folder Structure
+
+```text
+Capstone-1-FinSight-AI/
+├── finsight/
+│   ├── config.py                ✅ Settings (env vars prefixed FINSIGHT_)
+│   ├── api/main.py              ✅ FastAPI app, endpoints, auth, auto-ingest, metrics middleware
+│   ├── llm/providers.py         ✅ Ollama / Groq chat clients, Ollama embedder
+│   ├── llm/router.py            🛠 Complexity scoring + fallback router
+│   ├── ingestion/loaders.py     ✅ PDF / Markdown / text loaders
+│   ├── ingestion/chunker.py     🛠 Structure-aware chunking
+│   ├── retrieval/store.py       🛠 ChromaDB vector store + BM25 index
+│   ├── retrieval/hybrid.py      🛠 Reciprocal Rank Fusion + re-ranker (model loading ✅)
+│   ├── rag/prompts.py           🛠 System prompt and prompt builders (templates ✅)
+│   ├── rag/engine.py            🛠 Ingestion, retrieval, memory and the query pipeline
+│   ├── guardrails/pii.py        🛠 PII masking
+│   ├── guardrails/policy.py     🛠 Injection, advice and citation checks
+│   ├── cache/semantic_cache.py  🛠 Semantic cache
+│   ├── analytics/sentiment.py   ✅ FinBERT / lexicon sentiment
+│   ├── analytics/entities.py    🛠 Financial NER (spaCy loader ✅)
+│   └── observability/metrics.py ✅ Prometheus metric definitions
+├── ui/streamlit_app.py          ✅ Analyst UI
+├── evaluation/
+│   ├── run_eval.py              ✅ Evaluation harness and CI quality gate
+│   ├── metrics.py               🛠 Tokens, LCS, ROUGE-L, cosine, answer relevancy
+│   └── golden_set.jsonl         🛠 19 questions provided, extend to 30+
+├── experiments/langchain_baseline.py  🛠 LangChain vs. own retriever comparison
+├── scripts/                     ✅ doctor.py (environment check), progress.py, ingest.py
+├── data/sample/                 ✅ 4 synthetic financial documents
+├── tests/                       ✅ 92 acceptance tests + 2 PDF fixtures (do not modify)
+├── docker/                      ✅ Dockerfiles, Prometheus config, Grafana provisioning
+│   └── grafana/dashboards/      🛠 Your LLMOps dashboard JSON
+├── docker-compose.yml           ✅ Full local stack
+├── k8s/finsight.yaml            ✅ Namespace, ConfigMap, Secret, Ollama · 🛠 API + UI manifests
+├── finetune/                    🛠 Bonus: LoRA training script, Modelfile, guide
+├── docs/                        ✅ PROJECT_BRIEF.md · 🛠 EVALUATION_REPORT.md (template)
+├── pyproject.toml, requirements*.txt, .env.example
+└── README.md
+```
+The CI workflow for this project is at the repository root: [`../.github/workflows/capstone-1-finsight-ai.yml`](../.github/workflows/capstone-1-finsight-ai.yml).
+
+| Path | Why it matters |
+| --- | --- |
+| `finsight/rag/engine.py` | Every request passes through it; it wires all other components |
+| `finsight/guardrails/` | The compliance controls |
+| `evaluation/` | The quality contract: its thresholds gate the pipeline |
+| `tests/` | The acceptance criteria for every component, using fake models |
+| `scripts/doctor.py`, `scripts/progress.py` | Environment check and per-week progress |
+
+---
+
+## 8. Data Storage Design
+
+FinSight AI uses no relational business database. It keeps two stores whose schemas are defined in the code (implemented by you 🛠):
+
+- **ChromaDB collection** `finsight_docs` (cosine distance): one record per chunk.
+- **SQLite table** `cache`: one row per cached answer.
+
+```mermaid
+erDiagram
+    DOCUMENT ||--o{ CHUNK : "split into"
+    DOCUMENT {
+        string doc_id "SHA-1 of file name, 12 hex"
+        string title
+        string source "file name"
+    }
+    CHUNK {
+        string chunk_id PK "16 hex"
+        vector embedding "nomic-embed-text"
+        string document "chunk text with [section] prefix"
+        string doc_id FK
+        string title
+        string source
+        int page
+        string section "heading path"
+        string type "text or table"
+    }
+    CACHE_ENTRY {
+        int id PK
+        string scope "sorted doc_ids, comma-joined"
+        string question
+        blob embedding "L2-normalised float32"
+        string payload "QueryResult JSON"
+        real created "Unix time"
+    }
+```
+
+| Store / table | Purpose |
+| --- | --- |
+| ChromaDB `finsight_docs` | Vectors, text and metadata of every chunk; citations are built from the metadata |
+| BM25 index (in memory) | Keyword search, rebuilt from ChromaDB after every write |
+| SQLite `cache` | Previously answered questions and their results |
+
+**Relationships:** `DOCUMENT` is logical, not a stored table: a document exists as the set of chunks sharing a `doc_id`. Cache entries are independent of chunks; the whole cache is cleared whenever a document is added or deleted.
+
+**Indexing & optimisation:** ChromaDB maintains an HNSW index with cosine distance. Cache embeddings are stored L2-normalised, so cosine similarity is a dot product, and lookups are filtered by `scope` and TTL in SQL before any vector maths. Re-ingesting a document deletes its old chunks first, so nothing is duplicated.
+
+---
+
+## 9. API Documentation
+
+### API overview
+FastAPI application `FinSight AI` ✅ with interactive OpenAPI docs at **http://localhost:8000/docs**. Endpoints that depend on an unfinished TODO return **HTTP 501** naming the TODO.
+
+### Authentication method
+If `FINSIGHT_API_KEY` is set, every `/v1/*` endpoint requires the header `X-API-Key: <key>`; a missing or wrong key returns 401. Empty (the default) disables authentication for local development.
+
+### API endpoints
+
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| Python 3.12 | [python.org](https://www.python.org/downloads/) | Everything |
+| `GET` | `/health` | Liveness: `{"status": "ok", "version": ...}` |
+| `GET` | `/ready` | Readiness: indexed chunks, re-ranker, entity backend, models, auto-ingest state; 503 while ingesting or when the engine failed |
+| `GET` | `/metrics` | Prometheus metrics (hidden from the OpenAPI schema) |
+| `POST` | `/v1/query` | Ask a question |
+| `POST` | `/v1/documents` | Upload and index a `.pdf`, `.md` or `.txt` file |
+| `GET` | `/v1/documents` | List indexed documents |
+| `DELETE` | `/v1/documents/{doc_id}` | Remove a document and its chunks |
+| `POST` | `/v1/analyze/sentiment` | Financial sentiment of a text |
+| `POST` | `/v1/analyze/entities` | Financial entities in a text |
+| `DELETE` | `/v1/cache` | Clear the semantic cache |
+
+### Request example
+```bash
+curl -X POST http://localhost:8000/v1/query \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: $FINSIGHT_API_KEY" \
+  -d '{
+        "question": "And in Q1 FY2025-26?",
+        "history": [
+          {"role": "user", "content": "What was Trivenza Bank'\''s NIM in FY2024-25?"},
+          {"role": "assistant", "content": "The NIM was 3.9% [1]."}
+        ],
+        "doc_ids": null,
+        "use_cache": true,
+        "force_tier": null
+      }'
+```
+Field limits: `question` 3–2,000 characters; `history` at most 10 turns, roles `user`/`assistant`, 4,000 characters each; `force_tier` is `small`, `strong` or null. Analytics endpoints take `{"text": ...}` (3–20,000 characters).
+
+### Response example
+The response is the engine's `QueryResult` (field names fixed by `finsight/rag/engine.py`):
+```json
+{
+  "answer": "… [1]",
+  "citations": [
+    {"n": 1, "doc_id": "…", "title": "…", "source": "…", "page": 2,
+     "section": "…", "snippet": "…", "scores": {"dense": 0.0, "bm25": 0.0, "rrf": 0.0}}
+  ],
+  "grounded": true,
+  "model": "llama3.2",
+  "tier": "small",
+  "route_reasons": ["…"],
+  "cache_hit": false,
+  "cache_similarity": null,
+  "pii_masked": {},
+  "advice_disclaimer": false,
+  "latency_ms": 0,
+  "tokens": {"prompt": 0, "completion": 0},
+  "rewritten_question": "…",
+  "prompt_version": "v0.1"
+}
+```
+
+### Error handling
+
+| Status | When |
+| --- | --- |
+| 400 | Unsupported upload file type |
+| 401 | Missing or invalid `X-API-Key` |
+| 404 | Document not found on delete |
+| 413 | Upload larger than `FINSIGHT_MAX_UPLOAD_MB` (25 MB default) |
+| 422 | Request validation error; guardrail violation `{"guardrail": "prompt_injection", "message": …}`; unreadable document (e.g. scanned PDF) |
+| 501 | A required TODO is not implemented yet (message names it) |
+| 503 | LLM or embedding backend unavailable; service not ready |
+
+### API security
+Pydantic length limits and enumerated values on every field, a role whitelist for history, a file-type allow-list, uploads streamed in 1 MB blocks with a size limit, and filename sanitisation (`Path(...).name`).
+
+---
+
+## 10. Security Implementation
+
+| Control | Implementation | Status |
+| --- | --- | --- |
+| **Authentication** | Optional shared API key in `X-API-Key` | ✅ Provided |
+| **Input validation** | Pydantic schemas, length limits, role whitelist, upload type and size checks | ✅ Provided |
+| **Secrets management** | `.env` (git-ignored) locally; Kubernetes Secret `finsight-secrets` for the API and Groq keys | ✅ Provided |
+| **Container hardening** | Slim multi-stage images, non-root user UID 10001 | ✅ Provided |
+| **Data residency** | Default configuration runs fully local with Ollama; no data leaves the machine | ✅ Provided |
+| **PII protection** | PAN, Aadhaar, card (Luhn), IFSC, phone, account, email masked **before** embedding and any LLM call, including chat history and the answer | 🛠 You build |
+| **Prompt-injection defence (OWASP LLM01)** | Pattern-based detection, HTTP 422; the system prompt treats sources as data | 🛠 You build |
+| **Output validation** | Citation validation, one corrective retry, visible warning for unverified answers | 🛠 You build |
+| **Regulatory guardrail** | Investment-advice disclaimer | 🛠 You build |
+
+Guardrails can be switched with `FINSIGHT_PII_MASKING` and `FINSIGHT_INJECTION_BLOCKING`. No authorisation roles (RBAC), JWT or OAuth are implemented; CORS is open (`*`) for local development.
+
+---
+
+## 11. CI/CD Pipeline
+
+### Pipeline overview
+GitHub Actions workflow `Capstone-1-FinSight-AI` (`.github/workflows/capstone-1-finsight-ai.yml` at the repository root). It runs on pushes to `main` and pull requests that change `Capstone-1-FinSight-AI/**`, and on manual dispatch, with `Capstone-1-FinSight-AI` as working directory.
+
+```mermaid
+flowchart LR
+    DEV["Developer push / PR"] --> GH["GitHub"]
+    GH --> LT["lint-test ✅<br/>pip install, ruff check,<br/>ruff format --check, pytest"]
+    LT --> EG["eval-gate 🛠<br/>Ollama + small models,<br/>ingest data/sample,<br/>run_eval --min-hit-rate --min-accuracy"]
+    LT --> DK["docker 🛠<br/>build API + UI images,<br/>smoke-test GET /health"]
+    EG --> ART[("reports/ artifact")]
+```
+
+| Stage | What happens | Status |
+| --- | --- | --- |
+| Source control | GitHub; path-filtered triggers | ✅ |
+| Build & code quality | Python 3.12, pip cache, `ruff check .`, `ruff format --check .` | ✅ |
+| Tests | 92 acceptance tests with fake models: fast, deterministic, no model download. Skipped in the original project repository (it contains only the TODOs); they run in your copy | ✅ |
+| Evaluation quality gate | Fails the pipeline when hit-rate or accuracy fall below your thresholds | 🛠 You build |
+| Docker smoke test | Builds both images and checks `/health` | 🛠 You build |
+| Artifacts | Evaluation reports uploaded | 🛠 You build |
+
+No deployment or rollback stage is part of the pipeline; deployment is to local Docker Compose or minikube.
+
+---
+
+## 12. Deployment Architecture
+
+### Docker Compose (local) ✅
+```mermaid
+flowchart TB
+    subgraph HOST["Your machine"]
+        OLH["Ollama on host<br/>GPU / Apple Metal"]
+        subgraph COMPOSE["docker compose"]
+            UI["ui :8501"] --> API["api :8000"]
+            PROM["prometheus :9090"] -->|"scrape /metrics"| API
+            GRAF["grafana :3000"] --> PROM
+            OLC["ollama :11434<br/>profile: ollama"]
+        end
+        VOL[("volume finsight-storage")]
+    end
+    API --> VOL
+    API -->|"host.docker.internal"| OLH
+    API -.->|optional| OLC
+```
+The API auto-ingests `/app/data/sample` on first start (`FINSIGHT_AUTO_INGEST_DIR`), and `/ready` returns 503 until indexing finishes.
+
+### Kubernetes (minikube)
+```mermaid
+flowchart TB
+    subgraph NS["namespace finsight"]
+        CM["ConfigMap finsight-config ✅"]
+        SEC["Secret finsight-secrets ✅"]
+        OD["Deployment ollama ✅<br/>Recreate, 2 CPU, 6-10 Gi"] --> OPVC[("PVC ollama-models 15Gi ✅")]
+        OSVC["Service ollama :11434 ✅"] --> OD
+        AD["Deployment finsight-api 🛠<br/>probes /ready + /health, limits, non-root"] --> APVC[("PVC finsight-storage 2Gi 🛠")]
+        ASVC["Service finsight-api :8000 🛠"] --> AD
+        UD["Deployment finsight-ui 🛠<br/>HPA 1-3 replicas at 70% CPU"]
+        USVC["Service finsight-ui :8501 🛠"] --> UD
+        UD --> ASVC
+        AD --> OSVC
+        CM -.-> AD
+        SEC -.-> AD
+    end
+    User(["Analyst"]) -->|"kubectl port-forward"| USVC
+```
+
+| Component | Design |
+| --- | --- |
+| Hosting | Local minikube or kind cluster; images built inside minikube (`finsight-api:1.0.0`, `finsight-ui:1.0.0`) |
+| Ollama | One replica with `Recreate` strategy, because one ReadWriteOnce model volume cannot be shared by two pods |
+| API | Embedded ChromaDB on a persistent volume: think about whether it can run more than one replica (a required question in your report) |
+| UI | Stateless, horizontally autoscaled |
+
+There is no cloud deployment, load balancer or CDN in this project.
+
+---
+
+## 13. Monitoring & Logging
+
+| Metric | Type | Labels | Insight |
+| --- | --- | --- | --- |
+| `finsight_requests_total` | Counter | endpoint, status | Traffic and error rate |
+| `finsight_query_latency_seconds` | Histogram | – | End-to-end query latency (p50/p95) |
+| `finsight_llm_latency_seconds` | Histogram | model | Model response time |
+| `finsight_llm_tokens_total` | Counter | model, kind | Token usage per model |
+| `finsight_route_total` | Counter | tier | Small vs. strong split |
+| `finsight_cache_total` | Counter | result | Cache hit rate |
+| `finsight_guardrail_events_total` | Counter | type | Injection blocks, PII masks, disclaimers |
+| `finsight_ungrounded_answers_total` | Counter | – | Answers without valid citations |
+| `finsight_indexed_chunks` | Gauge | – | Knowledge-base size |
+
+- **Collection ✅:** metrics are defined in `finsight/observability/metrics.py`; request counting is done by API middleware; the other metrics are recorded by the engine you build 🛠.
+- **Prometheus ✅:** scrapes `api:8000/metrics` every 15 s (`docker/prometheus/prometheus.yml`).
+- **Grafana:** data source and dashboard folder provisioned ✅; the LLMOps dashboard JSON in `docker/grafana/dashboards/` is yours to build 🛠.
+- **Health checks ✅:** `/health` (liveness), `/ready` (readiness), Docker `HEALTHCHECK` in the API image.
+- **Logging ✅:** Python logging for ingestion, LLM failures and auto-ingest status. No alerting or incident management is configured.
+
+---
+
+## 14. Installation & Setup
+
+### Prerequisites
+| Tool | Version / source | Needed for |
+| --- | --- | --- |
+| Python | 3.12 ([python.org](https://www.python.org/downloads/)) | Everything |
 | Ollama | [ollama.com/download](https://ollama.com/download) | Local LLMs and embeddings |
 | Docker Desktop | [docker.com](https://www.docker.com/products/docker-desktop/) | Week 3 |
 | minikube + kubectl | [minikube.sigs.k8s.io](https://minikube.sigs.k8s.io/docs/start/) | Week 3 |
 
-### 3.3 Download the free models
+**Hardware:** 16 GB RAM recommended. Without a GPU, a local 8B model takes about 50 s per answer, so use Groq for the strong model. On 8 GB RAM use `llama3.2:1b` as the small model.
+
+### Clone the repository
+Work in **your own public GitHub repository**: push a copy of this repository to it (keep the folder structure), then:
+```bash
+git clone <your-repository-url>
+cd <your-repository>/Capstone-1-FinSight-AI
+```
+
+### Download the models
 ```bash
 ollama pull llama3.2          # small tier (2 GB)
 ollama pull llama3.1:8b       # strong tier (4.9 GB)
 ollama pull nomic-embed-text  # embeddings (274 MB)
 ```
-> **No GPU, or only 8 GB RAM?** Local 8B models take about 50 s per answer on CPU. Use the free Groq tier for the strong model (`FINSIGHT_STRONG_PROVIDER=groq`, `FINSIGHT_STRONG_MODEL=llama-3.3-70b-versatile`, `FINSIGHT_GROQ_API_KEY=...` from [console.groq.com](https://console.groq.com)). On 8 GB RAM use `llama3.2:1b` as the small model.
 
-### 3.4 Create the Python environment
+### Installation steps
 ```bash
-cd Capstone-1-FinSight-AI
 python3.12 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env              # Windows: copy .env.example .env
+
+# optional: re-ranker, FinBERT, spaCy (Intel Mac: requirements-ml-intel-mac.txt)
+pip install -r requirements-ml.txt && python -m spacy download en_core_web_sm
 ```
 > **Windows:** use PowerShell or Windows Terminal, install Python from python.org (tick *Add to PATH*), and use `py -3.12 -m venv .venv` if `python3.12` is not found.
 
-Optional extras (re-ranker, FinBERT, spaCy NER; CPU is fine):
+### Environment variables
+All settings are in [`finsight/config.py`](finsight/config.py); override them in `.env`. Never commit `.env`.
+
+| Variable | Description | Required |
+| --- | --- | --- |
+| `FINSIGHT_OLLAMA_URL` | Ollama endpoint (default `http://localhost:11434`) | No |
+| `DOCKER_OLLAMA_URL` | Ollama as seen from Docker Compose (default `http://host.docker.internal:11434`) | No |
+| `FINSIGHT_SMALL_PROVIDER` / `FINSIGHT_SMALL_MODEL` | Small tier (default `ollama` / `llama3.2`) | No |
+| `FINSIGHT_STRONG_PROVIDER` / `FINSIGHT_STRONG_MODEL` | Strong tier (default `ollama` / `llama3.1:8b`; `groq` supported) | No |
+| `FINSIGHT_GROQ_API_KEY` | Groq free-tier key | Only when a provider is `groq` |
+| `FINSIGHT_EMBED_MODEL` | Embedding model (default `nomic-embed-text`) | No |
+| `FINSIGHT_CHUNK_SIZE` / `FINSIGHT_CHUNK_OVERLAP` | Chunking (default 900 / 150) | No |
+| `FINSIGHT_TOP_K_DENSE` / `_SPARSE` / `_FINAL` | Retrieval depth (default 12 / 12 / 5) | No |
+| `FINSIGHT_RERANKER_ENABLED` | Cross-encoder re-ranking (default `true`) | No |
+| `FINSIGHT_CACHE_ENABLED` / `_THRESHOLD` / `_TTL_S` | Semantic cache (default `true` / 0.95 / 86400) | No |
+| `FINSIGHT_PII_MASKING` / `FINSIGHT_INJECTION_BLOCKING` | Guardrails (default `true`) | No |
+| `FINSIGHT_API_KEY` | Enables `X-API-Key` auth when set | No |
+| `FINSIGHT_LLM_TIMEOUT_S` | LLM timeout in seconds (default 300) | No |
+| `FINSIGHT_AUTO_INGEST_DIR` | Folder the API indexes at start-up when the index is empty | No |
+| `FINSIGHT_MAX_UPLOAD_MB` | Upload limit (default 25) | No |
+
+### Verify the environment and track progress
 ```bash
-pip install -r requirements-ml.txt && python -m spacy download en_core_web_sm
-# Intel Mac: use requirements-ml-intel-mac.txt instead
+python -m scripts.doctor      # Python, packages, Ollama, models, RAM, GPU, Docker
+python -m scripts.progress    # passing tests per week: 3/92 at the start
+```
+Do not start coding until `doctor` reports **Environment ready**.
+
+### Run commands
+```bash
+python -m scripts.ingest data/sample                      # index (API not running)
+uvicorn finsight.api.main:app --reload                    # API  -> http://localhost:8000/docs
+streamlit run ui/streamlit_app.py                         # UI   -> http://localhost:8501
+python -m scripts.ingest data/sample --api http://localhost:8000   # ingest while the API runs
+python -m evaluation.run_eval                             # evaluation -> reports/ (add --judge)
+pytest                                                    # 92 acceptance tests
 ```
 
-### 3.5 Check your environment (do this first)
+### Docker setup
 ```bash
-python -m scripts.doctor      # checks Python, packages, Ollama, models, RAM, GPU, Docker
-python -m scripts.progress    # shows which tests pass, per week
+docker compose up -d --build
+# API :8000/docs · UI :8501 · Prometheus :9090 · Grafana :3000 (admin/admin)
+docker compose --profile ollama up -d   # bundled Ollama; set DOCKER_OLLAMA_URL=http://ollama:11434
 ```
-Do not start coding until `doctor` reports **Environment ready**. At the start, `progress` shows **3/92** (only the provided PDF-loader tests pass). That is your starting point.
+
+### Kubernetes setup
+```bash
+minikube start --cpus 4 --memory 8g
+eval $(minikube docker-env)
+docker build -t finsight-api:1.0.0 -f docker/Dockerfile.api .
+docker build -t finsight-ui:1.0.0  -f docker/Dockerfile.ui .
+kubectl apply -f k8s/finsight.yaml                # after you complete the API + UI manifests
+kubectl -n finsight exec deploy/ollama -- ollama pull llama3.2   # repeat for llama3.1:8b, nomic-embed-text
+kubectl -n finsight port-forward svc/finsight-ui 8501:8501
+```
+
+### Verification steps
+```bash
+curl http://localhost:8000/health      # {"status":"ok","version":"1.0.0"}
+curl http://localhost:8000/ready       # {"status":"ready","indexed_chunks": ...}
+kubectl get pods -n finsight           # all pods Running
+```
+Then ask in the UI: *"What was Trivenza Bank's net profit in FY2024-25?"*. The answer must include a citation.
 
 ---
 
-## 4. Your tasks, week by week
+## 15. Build Roadmap: Your Tasks
 
-How to work on a function:
+**How to work on a function**
 1. Read its `"""[W1] TODO ..."""` docstring and the matching test in `tests/`. The test shows concrete inputs and expected results.
 2. Keep the starter lines (they are correct), then write the code for each numbered `# TODO` step.
 3. Delete the final `raise NotImplementedError(...)` and run the function's tests until they pass.
 
-Find every TODO with:
 ```bash
 grep -rn "TODO" finsight evaluation experiments k8s finetune ../.github/workflows/capstone-1-finsight-ai.yml
+pytest tests/test_chunker.py -x
 ```
-
-> When everything is done, delete the `[tool.ruff.lint.per-file-ignores]` section in `pyproject.toml` (it hides the unused imports and variables of unfinished starter code), clean up what `ruff check .` reports, and keep CI green.
 
 ### Week 1: ingestion, hybrid retrieval and grounded answers
-**Goal:** ask a question about the sample documents and get an answer with a citation.
-
 | # | File | What you implement | Tests |
 | --- | --- | --- | --- |
-| 1.1 | `finsight/ingestion/chunker.py` | `_split_recursive` (size + overlap), `_sections` (heading paths), `chunk_document` (tables, metadata) | `test_chunker.py` |
-| 1.2 | `finsight/retrieval/store.py` | `tokenize`, `VectorStore` (Chroma setup, `upsert`, `delete_document`, BM25 index, `count`, `documents`), `dense_search`, `sparse_search` | `test_retrieval_cache_router.py -k "sparse or doc_filter"` |
-| 1.3 | `finsight/retrieval/hybrid.py` | `reciprocal_rank_fusion` (the re-ranker already passes hits through when it is off) | `test_retrieval_cache_router.py -k rrf` |
-| 1.4 | `finsight/llm/router.py` | `ANALYTICAL_PATTERNS`, `score_complexity`, `ModelRouter` with fallback | `test_retrieval_cache_router.py -k "routes or falls_back"` |
-| 1.5 | `finsight/analytics/entities.py` | `MONEY`, `PERCENT`, `FISCAL_PERIOD`, `METRIC` patterns, `extract_entities` | `test_entities.py` |
-| 1.6 | `finsight/rag/prompts.py` | `SYSTEM_PROMPT` (cite every fact, exact figures, refusal sentence), `format_sources`, `build_messages` | via `test_engine.py` |
-| 1.7 | `finsight/rag/engine.py` | Engine setup (`__init__`), `ingest_file`, `ingest_directory`, `delete_document`, `retrieve`, minimum viable `query` | `test_engine.py` |
-
-**Done when:** `scripts.progress` shows every Week 1 line at 100%, `python -m scripts.ingest data/sample` indexes the 4 documents, and the UI answers *"What was Trivenza Bank's net profit in FY2024-25?"* with a citation.
+| 1.1 | `finsight/ingestion/chunker.py` | `_split_recursive`, `_sections`, `chunk_document` | `test_chunker.py` |
+| 1.2 | `finsight/retrieval/store.py` | `tokenize`, `VectorStore` (setup, `upsert`, `delete_document`, BM25 index, `count`, `documents`), `dense_search`, `sparse_search` | `test_retrieval_cache_router.py -k "sparse or doc_filter"` |
+| 1.3 | `finsight/retrieval/hybrid.py` | `reciprocal_rank_fusion` | `test_retrieval_cache_router.py -k rrf` |
+| 1.4 | `finsight/llm/router.py` | `ANALYTICAL_PATTERNS`, `score_complexity`, `ModelRouter` | `test_retrieval_cache_router.py -k "routes or falls_back"` |
+| 1.5 | `finsight/analytics/entities.py` | `MONEY`, `FISCAL_PERIOD`, `METRIC` patterns, `extract_entities` | `test_entities.py` |
+| 1.6 | `finsight/rag/prompts.py` | `SYSTEM_PROMPT`, `format_sources`, `build_messages` | via `test_engine.py` |
+| 1.7 | `finsight/rag/engine.py` | `__init__`, `ingest_file`, `ingest_directory`, `delete_document`, `retrieve`, basic `query` | `test_engine.py` |
 
 ### Week 2: guardrails, caching, memory and evaluation
-**Goal:** make the copilot safe, cheap and measurable.
-
 | # | File | What you implement | Tests |
 | --- | --- | --- | --- |
-| 2.1 | `finsight/guardrails/pii.py` | Email, PAN, Aadhaar, card, IFSC, phone, account regexes; `_luhn_ok`; `mask_pii` | `test_guardrails.py` |
-| 2.2 | `finsight/guardrails/policy.py` | Injection patterns, `detect_injection`, `is_advice_request`, `validate_citations`, `strip_invalid_citations` | `test_guardrails.py` |
-| 2.3 | `finsight/cache/semantic_cache.py` | SQLite setup, `_norm`, `lookup` (threshold, TTL, scope), `store`, `clear`, `size` | `test_retrieval_cache_router.py -k "hit_miss or ttl"` |
-| 2.4 | `finsight/rag/engine.py`, `finsight/rag/prompts.py` | `rewrite_query`, `build_rewrite_messages` (follow-up questions) | `test_engine.py` |
+| 2.1 | `finsight/guardrails/pii.py` | Aadhaar, card, IFSC, phone, account regexes; `_luhn_ok`; `mask_pii` | `test_guardrails.py` |
+| 2.2 | `finsight/guardrails/policy.py` | Injection and advice patterns, `detect_injection`, `is_advice_request`, `validate_citations`, `strip_invalid_citations` | `test_guardrails.py` |
+| 2.3 | `finsight/cache/semantic_cache.py` | SQLite setup, `_norm`, `lookup`, `store`, `clear`, `size` | `test_retrieval_cache_router.py -k "hit_miss or ttl"` |
+| 2.4 | `finsight/rag/engine.py`, `prompts.py` | `rewrite_query`, `build_rewrite_messages` | `test_engine.py` |
 | 2.5 | `finsight/rag/engine.py` | Production `query`: guardrails, memory, cache, routing, escalation, retry, metrics | `test_engine.py`, `test_api.py` |
-| 2.6 | `finsight/retrieval/hybrid.py` | Cross-encoder `rerank` | – |
+| 2.6 | `finsight/retrieval/hybrid.py` | Cross-encoder scoring in `rerank` | – |
 | 2.7 | `evaluation/metrics.py` | `tokens`, `lcs_length`, `rouge_l_f1`, `cosine`, `answer_relevancy` | `test_metrics.py` |
-| 2.8 | `evaluation/golden_set.jsonl` | Extend from 19 to **30+** questions with reference answers | `run_eval` |
-| 2.9 | `experiments/langchain_baseline.py` | Load chunks, same retriever in LangChain, comparison table, LCEL chain | `python -m experiments.langchain_baseline` |
-| 2.10 | `docs/EVALUATION_REPORT.md` | Run `evaluation.run_eval`, try **4+ experiments**, log the results | – |
-
-**Done when:** all 92 tests pass, hit-rate@5 ≥ 0.90, answer accuracy ≥ 0.70, 100% of injections blocked, 100% of out-of-scope questions refused.
+| 2.8 | `evaluation/golden_set.jsonl` | Extend from 19 to 30+ questions with reference answers | `run_eval` |
+| 2.9 | `experiments/langchain_baseline.py` | LangChain retriever, comparison table, LCEL chain | `python -m experiments.langchain_baseline` |
+| 2.10 | `docs/EVALUATION_REPORT.md` | 4+ experiments, LangChain comparison, failure analysis | – |
 
 ### Week 3: deployment, CI/CD and observability
-**Goal:** ship it the way a real team would.
-
 | # | File | What you implement |
 | --- | --- | --- |
-| 3.1 | `docker-compose.yml` (provided) | Run the full stack with `docker compose up -d --build` |
-| 3.2 | `k8s/finsight.yaml` | API + UI Deployments and Services, storage PVC, probes, limits, non-root, HPA; deploy to minikube |
-| 3.3 | `.github/workflows/capstone-1-finsight-ai.yml` (repo root) | `eval-gate` job (fails below quality thresholds) and `docker` smoke-test job |
-| 3.4 | `docker/grafana/dashboards/` | LLMOps dashboard: volume, p95 latency, cache hit-rate, router split, tokens, guardrail events |
-| 3.5 | `README.md`, `docs/` | Your README, architecture diagram, evaluation report, demo video |
+| 3.1 | `docker-compose.yml` ✅ | Run and verify the full stack |
+| 3.2 | `k8s/finsight.yaml` | API + UI Deployments and Services, storage PVC, probes, limits, non-root, HPA |
+| 3.3 | `.github/workflows/capstone-1-finsight-ai.yml` | `eval-gate` and `docker` jobs |
+| 3.4 | `docker/grafana/dashboards/` | LLMOps dashboard |
+| 3.5 | `README.md`, `docs/` | Your README, evaluation report, demo video |
 
-### Bonus (+15)
-| File | Task |
-| --- | --- |
-| `finetune/train_lora.py` | Prompt building, evaluation and the full LoRA training run for Qwen2.5-0.5B on free Colab; serve via Ollama, compare (+10) |
-| `data/raw/` | 5+ real RBI/SEBI documents with OCR, 10+ golden questions (+5) |
+**Bonus (+15):** LoRA fine-tuning in `finetune/train_lora.py` (+10); 5+ real RBI/SEBI documents in `data/raw/` with 10+ golden questions (+5).
+
+**Targets:** 92/92 tests (do not modify them), hit-rate@5 ≥ 0.90, accuracy ≥ 0.70, 100% injections blocked, 100% out-of-scope refused. When you finish, delete the `[tool.ruff.lint.per-file-ignores]` section in `pyproject.toml` and keep `ruff check .` green.
+
+**Assessment:** 100 points + 15 bonus (ingestion 10, retrieval 10, generation 10, guardrails 15, cost 10, evaluation 15, deployment 15, observability 5, docs and demo 10), a 5–8 minute demo video and a 10-minute viva. Full rubric: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
 
 ---
 
-## 5. Daily workflow
+## 16. Challenges & Learnings
 
-```bash
-# work on one TODO at a time, running only its tests
-pytest tests/test_chunker.py -x
-pytest tests/test_chunker.py -k overlap -x
+These are the engineering challenges this design addresses. Each one is visible in the provided code, the TODO specifications or the tests.
 
-# track progress per week
-python -m scripts.progress
+### Technical challenges
+| Challenge | Approach in this project |
+| --- | --- |
+| Financial jargon (GNPA, CRAR, LCR) is poorly matched by embeddings | Hybrid dense + BM25 retrieval |
+| Dense and BM25 scores have incompatible scales | Reciprocal Rank Fusion on ranks |
+| Splitting tables destroys their meaning | Tables kept whole as separate `table` chunks |
+| Follow-up questions lack context for retrieval | Rewriting into standalone questions from recent history |
+| Small models falsely refuse on dense financial text | One escalation to the strong model before answering "not found" |
 
-# once Week 1 is done: index the sample documents (API NOT running)
-python -m scripts.ingest data/sample
-# ...while the API is running, ALWAYS ingest through it (one process must own the Chroma index)
-python -m scripts.ingest data/sample --api http://localhost:8000
+### Architecture challenges
+- **Embedded vector store:** only one process may write to ChromaDB, so ingestion runs through the API while it is up (`scripts.ingest --api`), and auto-ingest runs inside the API process.
+- **Slow start-up vs. liveness probes:** auto-ingest runs in a background thread, and `/ready` reports 503 until it finishes.
+- **Container networking:** separate `DOCKER_OLLAMA_URL`, because `localhost` inside a container is the container itself.
 
-# run the API (http://localhost:8000/docs) and the UI (http://localhost:8501)
-uvicorn finsight.api.main:app --reload
-streamlit run ui/streamlit_app.py
+### Performance challenges
+- An 8B model on CPU needs about 50 s per answer (default timeout 300 s): the router keeps simple questions on the small tier, and the strong tier can use Groq.
+- The semantic cache removes LLM cost for repeated questions; it is scoped by document filter and expires after a TTL.
 
-# measure quality after every change
-python -m evaluation.run_eval            # add --judge for LLM-as-judge faithfulness
+### Security challenges
+- PII must never reach a model or the vector store, so masking runs **before** embedding, on chat history too, and again on the answer.
+- Retrieved documents may contain instructions (indirect injection), so the system prompt must treat sources as data.
 
-# Week 2 framework comparison
-pip install -r requirements-experiments.txt
-python -m experiments.langchain_baseline
+### Key learnings
+- In regulated domains, evaluation is a release gate, not an afterthought.
+- Explainable routing makes cost optimisation auditable.
+- Versioned prompts (`PROMPT_VERSION`) make prompt changes traceable in evaluation reports.
+- Dependency injection makes LLM systems testable without real models.
 
-# Week 3 full stack: API :8000, UI :8501, Prometheus :9090, Grafana :3000 (admin/admin)
-docker compose up -d --build
+---
+
+## 17. Future Enhancements
+
+🔭 Proposed enhancements. **None of these is implemented or required for the capstone.**
+
+| Enhancement | Description | Business Impact |
+| --- | --- | --- |
+| Client-server vector database | Chroma server, Qdrant or pgvector instead of embedded Chroma | API can scale beyond one replica |
+| Role-based document access | Per-team document scopes, RBAC | Need-to-know access to confidential documents |
+| SSO / OAuth2 | Enterprise identity instead of a shared API key | Auditable user access |
+| ML-based guardrails | Classifier models for injection and PII | Catch attacks and formats that regexes miss |
+| Streaming responses | Token streaming to the UI | Faster perceived latency |
+| Alerting | Prometheus alert rules for latency and ungrounded-answer spikes | Proactive incident response |
+| Automated regulatory feeds | Scheduled ingestion of new RBI/SEBI circulars | Always up-to-date knowledge base |
+| High availability | Multiple replicas with shared storage and backups | Resilience and disaster recovery |
+
+---
+
+## 18. Project Process Flow Diagrams
+
+Each flow shows the behaviour defined by the provided code (✅) and by the TODO specifications and acceptance tests (🛠).
+
+### 18.1 Document ingestion 🛠 (loading ✅)
+**Description:** turns an uploaded or local file into searchable, citable chunks.
+
+```mermaid
+flowchart TD
+    A["File: POST /v1/documents, scripts.ingest or auto-ingest"] --> B{"Extension .pdf .md .txt?"}
+    B -- No --> E1["HTTP 400 / ValueError"]
+    B -- Yes --> C["load_document: pages, tables, title, doc_id"]
+    C --> D{"Any text?"}
+    D -- "No (scanned PDF)" --> E2["HTTP 422: run OCR first"]
+    D -- Yes --> F["chunk_document: sections, tables, recursive split"]
+    F --> G{"Chunks produced?"}
+    G -- No --> E3["ValueError: no indexable text"]
+    G -- Yes --> H["Delete old chunks of this doc_id"]
+    H --> I["embed_documents via nomic-embed-text"]
+    I --> J["Upsert into ChromaDB, rebuild BM25"]
+    J --> K["Clear semantic cache, update indexed-chunks gauge"]
+    K --> L["Return summary: pages, chunks, tables, sample entities"]
+```
+1. The file arrives through the API, the CLI or background auto-ingest.
+2. The loader checks the type, extracts pages (and PDF tables) and builds a stable `doc_id` from the file name.
+3. The chunker creates section-aware text chunks and whole-table chunks with citation metadata.
+4. Old chunks of the same document are deleted, so re-ingesting replaces instead of duplicating.
+5. Chunks are embedded, stored in ChromaDB and the BM25 index is rebuilt.
+6. The cache is cleared, because answers may change with new documents.
+
+**Input:** a `.pdf`, `.md` or `.txt` file. **Output:** an ingest summary. **Decisions:** supported type, extractable text, non-empty chunks. **Errors:** 400 unsupported type, 413 too large, 422 unreadable document, 503 embedding backend down.
+
+### 18.2 Question answering 🛠
+**Description:** the full query pipeline behind `POST /v1/query`.
+
+```mermaid
+flowchart TD
+    Q["Question + optional history, doc_ids, tier"] --> I1{"Injection detected?"}
+    I1 -- Yes --> X1["Count event, HTTP 422"]
+    I1 -- No --> P1["Mask PII in question and history"]
+    P1 --> RW["Rewrite follow-up if history exists"]
+    RW --> EM["Embed question"]
+    EM --> C1{"Cache hit within TTL and scope?"}
+    C1 -- Yes --> OUT1["Return cached answer, cache_hit = true"]
+    C1 -- No --> RT["Hybrid retrieval, top 5"]
+    RT --> H{"Any hits?"}
+    H -- No --> NF["Answer: not found"]
+    H -- Yes --> RO["Route: small or strong"]
+    RO --> GEN["Generate with numbered sources"]
+    GEN --> RF{"Small model refused?"}
+    RF -- Yes --> ESC["Ask strong model once"]
+    RF -- No --> VC
+    ESC --> VC{"Citations valid?"}
+    VC -- No --> RETRY["Retry once on strong model"]
+    VC -- Yes --> OG
+    RETRY --> OG["Strip invalid citations, flag if unverified"]
+    OG --> PM["Mask PII in answer, add disclaimer if advice"]
+    PM --> ST["Store grounded answer in cache, record metrics"]
+    ST --> OUT2["QueryResult with citations"]
+```
+1. Input guardrails block injection and mask PII **before** any embedding or LLM call.
+2. A follow-up is rewritten into a standalone question using up to 6 earlier turns.
+3. The cache is checked by meaning (cosine ≥ 0.95) within the TTL and the same document scope.
+4. Hybrid retrieval returns the top 5 chunks; no chunks means a "not found" answer.
+5. The router picks a tier; a small-model refusal is escalated once.
+6. Citations are validated; ungrounded answers get one corrective retry on the strong model.
+7. Output guardrails mask PII and add the advice disclaimer; grounded answers are cached.
+
+**Input:** question, history, document filter, cache flag, forced tier. **Output:** `QueryResult`. **Decisions:** injection, cache hit, empty retrieval, refusal, grounding. **Errors:** 422 guardrail, 503 model unavailable (after router fallback), visible warning for unverified answers.
+
+### 18.3 Hybrid retrieval 🛠
+```mermaid
+flowchart LR
+    Q["Question + embedding"] --> D["Dense search<br/>ChromaDB, top 12"]
+    Q --> S["BM25 search<br/>top 12"]
+    D --> F["Reciprocal Rank Fusion<br/>k = 60"]
+    S --> F
+    F --> R{"Re-ranker loaded?"}
+    R -- Yes --> CE["Cross-encoder scores"]
+    R -- No --> T["Keep fused order"]
+    CE --> K["Top 5 chunks"]
+    T --> K
+```
+Dense search finds meaning, BM25 finds exact terms, RRF merges by rank (each chunk once), and the optional cross-encoder re-orders the best 12 before the top 5 are kept. Both searches honour the optional `doc_ids` filter.
+
+### 18.4 Model routing with fallback 🛠
+```mermaid
+flowchart TD
+    Q["Question"] --> S["Score: +2 per analytical term,<br/>+1 if over 25 words, +2 if 2+ periods"]
+    S --> T{"Score >= 2?"}
+    T -- Yes --> ST["Strong tier"]
+    T -- No --> SM["Small tier"]
+    ST --> C{"Call succeeds?"}
+    SM --> C
+    C -- Yes --> OK["Response + tier used + reasons"]
+    C -- No --> FB["Try the other tier"]
+    FB --> C2{"Succeeds?"}
+    C2 -- Yes --> OK
+    C2 -- No --> ERR["LLMError -> HTTP 503"]
+```
+The scoring rules shown are the suggested design; you may design your own and justify it in your report.
+
+### 18.5 Evaluation and quality gate ✅ harness / 🛠 metrics
+```mermaid
+flowchart TD
+    G["evaluation/golden_set.jsonl"] --> L["Load cases"]
+    L --> T{"Case type"}
+    T -- injection --> I["Expect GuardrailViolation"]
+    T -- out_of_scope --> O["Expect refusal"]
+    T -- "factual / analytical / pii" --> R["Retrieve: hit-rate@5, MRR"]
+    R --> A["Answer: keywords, citations, ROUGE-L, relevancy"]
+    A --> J{"--judge?"}
+    J -- Yes --> F["LLM-as-judge faithfulness"]
+    I --> SUM
+    O --> SUM
+    J -- No --> SUM["Summary + reports/eval_*.json"]
+    F --> SUM
+    SUM --> GATE{"Below --min-hit-rate or --min-accuracy?"}
+    GATE -- Yes --> FAIL["Exit 1: quality gate failed"]
+    GATE -- No --> PASS["Quality gate passed"]
+```
+A slow or failing model call is scored as a failed case instead of stopping the run. The report contains per-case rows and a summary with hit-rate, MRR, accuracy, citation, refusal and guardrail rates, ROUGE-L, relevancy, faithfulness and latency.
+
+### 18.6 Learner development workflow ✅
+```mermaid
+flowchart LR
+    A["scripts.doctor:<br/>Environment ready"] --> B["Pick a TODO,<br/>read docstring + test"]
+    B --> C["Write code,<br/>remove raise"]
+    C --> D["pytest one test file"]
+    D --> E{"Green?"}
+    E -- No --> C
+    E -- Yes --> F["scripts.progress"]
+    F --> G["Commit + push,<br/>CI runs"]
+    G --> B
 ```
 
-Commit and push after every finished task, so your CI history shows your progress.
+### 18.7 LoRA fine-tuning (bonus) 🛠
+```mermaid
+flowchart LR
+    DS["Hugging Face:<br/>virattt/financial-qa-10K"] --> SP["Shuffle, seed 42:<br/>50 test rows, up to 3,000 train rows"]
+    SP --> BASE["Base Qwen2.5-0.5B-Instruct:<br/>token-F1"]
+    BASE --> TOK["Tokenize, mask prompt labels with -100"]
+    TOK --> LORA["LoRA adapters + Trainer on Colab T4"]
+    LORA --> EV["Fine-tuned token-F1"]
+    EV --> SAVE["Save adapter + merged model"]
+    SAVE --> OLL["Convert to GGUF, serve via Ollama as small tier"]
+```
 
 ---
 
-## 6. How you are assessed
+## 19. Datasets & Data Sources
 
-**Submit:** a public GitHub repository link and a 5-8 minute demo video by the end of Week 3.
+### Dataset overview
+| Dataset Name | File Location / Source | Format | Purpose |
+| --- | --- | --- | --- |
+| Sample corpus (4 documents) | `data/sample/*.md` | Markdown | Default knowledge base; indexed by `scripts.ingest` and auto-ingest |
+| Golden evaluation set | `evaluation/golden_set.jsonl` | JSON Lines (19 rows) | Evaluation: 11 factual, 4 analytical, 2 out-of-scope, 1 injection, 1 PII |
+| PDF test fixtures | `tests/fixtures/kestrel_bank_q2_results.pdf`, `scanned_no_text.pdf` | PDF | Acceptance tests for PDF text/table extraction and scanned-PDF detection |
+| Fine-tuning data (bonus) | Hugging Face `virattt/financial-qa-10K` (downloaded at run time) | Hugging Face dataset | LoRA training and held-out evaluation |
+| Your real documents (bonus) | `data/raw/` (git-ignored, created by you) | PDF / Markdown / text | Optional real RBI/SEBI documents |
 
-| Area | Points |
-| --- | --- |
-| Ingestion, chunking and NER | 10 |
-| Hybrid retrieval | 10 |
-| Grounded generation, prompt and memory | 10 |
-| Guardrails | 15 |
-| Cost optimisation | 10 |
-| Evaluation | 15 |
-| Deployment and CI/CD | 15 |
-| Observability | 5 |
-| Documentation and demo | 10 |
-| Bonus: LoRA fine-tuning / real documents | +10 / +5 |
+> **The sample corpus is synthetic.** Trivenza Bank, Solvantra Finance and the regulator FSRA are fictional; all figures were invented for teaching so the evaluation set has verifiable answers. It is sample data, not a production or training dataset.
 
-**Grade bands:** 85+ Distinction · 70-84 Merit · 60-69 Pass · below 60 Resubmit. There is also a 10-minute viva on your design choices.
-
-**Rules**
-- **Do not modify the tests.** Graders run the original test suite.
-- AI coding assistants are allowed, but you must be able to explain every line.
-- Use only free tools.
-- Trivenza Bank, Solvantra Finance and the regulator FSRA are **fictional**. Do not present answers about them as real financial information.
-
-The full checklist and rubric are in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
-
----
-
-## 7. Project structure
-
+### Dataset directory structure
 ```text
 Capstone-1-FinSight-AI/
-├── finsight/
-│   ├── config.py              ✅ settings (env vars prefixed FINSIGHT_)
-│   ├── api/main.py            ✅ FastAPI app
-│   ├── llm/                   ✅ providers.py (Ollama/Groq)   🛠 router.py
-│   ├── ingestion/             ✅ loaders.py                   🛠 chunker.py
-│   ├── retrieval/             🛠 store.py (Chroma + BM25), hybrid.py (RRF + re-ranker)
-│   ├── rag/                   🛠 engine.py, prompts.py
-│   ├── guardrails/            🛠 pii.py, policy.py
-│   ├── cache/                 🛠 semantic_cache.py
-│   ├── analytics/             ✅ sentiment.py                 🛠 entities.py (spaCy loader provided)
-│   └── observability/         ✅ metrics.py (Prometheus)
-├── ui/streamlit_app.py        ✅ analyst UI
-├── evaluation/                ✅ run_eval.py   🛠 metrics.py, golden_set.jsonl
-├── experiments/               🛠 langchain_baseline.py
-├── scripts/                   ✅ doctor.py, progress.py, ingest.py
-├── data/sample/               ✅ 4 synthetic financial documents (fictional companies)
-├── tests/                     ✅ 92 acceptance tests - do not modify
-├── docker/                    ✅ Dockerfiles, Prometheus, Grafana provisioning   🛠 grafana/dashboards/
-├── docker-compose.yml         ✅ full local stack
-├── k8s/finsight.yaml          ✅ namespace, config, Ollama   🛠 API + UI manifests
-├── finetune/                  🛠 bonus: LoRA on Colab
-└── docs/                      ✅ PROJECT_BRIEF.md   🛠 EVALUATION_REPORT.md
+├── data/sample/
+│   ├── README.md
+│   ├── trivenza_bank_annual_report_fy2025.md                # annual report, 4 pages (page markers)
+│   ├── trivenza_bank_q1_fy2026_results.md                   # quarterly results
+│   ├── solvantra_finance_investor_presentation_q4_fy2025.md # investor presentation
+│   └── fsra_circular_digital_lending_kyc_2025.md            # regulatory circular
+├── evaluation/golden_set.jsonl
+└── tests/fixtures/
+    ├── kestrel_bank_q2_results.pdf
+    └── scanned_no_text.pdf
 ```
 
----
+### Dataset sources
+- `data/sample/`, `golden_set.jsonl` and `tests/fixtures/` are included in the repository.
+- `virattt/financial-qa-10K` (question, answer and context from SEC 10-K filings) is downloaded from Hugging Face by `finetune/train_lora.py` in Colab.
+- Real documents are downloaded by you from public sources listed in `data/sample/README.md` (RBI, SEBI, NSE/BSE, company investor-relations pages) into `data/raw/`. Do not commit third-party PDFs.
 
-## 8. API reference (provided)
+### Dataset loading & processing flow
+```mermaid
+flowchart LR
+    S["data/sample or data/raw"] --> L["Loaders: pages via markers or PDF pages, tables"]
+    U["UI / API upload"] --> UP["data/uploads"] --> L
+    L --> C["Chunker"] --> E["Embeddings"] --> V[("ChromaDB + BM25")]
+    G["golden_set.jsonl"] --> EV["run_eval"]
+    V --> EV
+    HF["Hugging Face dataset"] --> FT["train_lora.py on Colab"]
+```
+Golden-set rows contain `id`, `type`, `question`, `expected_source`, `expected_keywords` and `reference_answer`.
 
-Interactive docs at **http://localhost:8000/docs** once the API is running. If `FINSIGHT_API_KEY` is set, `/v1/*` endpoints need the header `X-API-Key`.
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/health` | Liveness |
-| `GET` | `/ready` | Readiness: index size, models, re-ranker; 503 while ingesting |
-| `GET` | `/metrics` | Prometheus metrics |
-| `POST` | `/v1/query` | Ask a question (`question`, optional `doc_ids`, `use_cache`, `force_tier`, `history`) |
-| `POST` | `/v1/documents` | Upload a `.pdf`, `.md` or `.txt` file |
-| `GET` | `/v1/documents` | List indexed documents |
-| `DELETE` | `/v1/documents/{doc_id}` | Remove a document |
-| `POST` | `/v1/analyze/sentiment` | Financial sentiment of a text |
-| `POST` | `/v1/analyze/entities` | Financial entities in a text |
-| `DELETE` | `/v1/cache` | Clear the semantic cache |
-
-While a TODO is unfinished, the endpoints that need it return **HTTP 501** with the name of the TODO to implement.
-
----
-
-## 9. Configuration
-
-All settings live in [`finsight/config.py`](finsight/config.py) and can be overridden in `.env` with the `FINSIGHT_` prefix.
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `FINSIGHT_OLLAMA_URL` | `http://localhost:11434` | Ollama endpoint |
-| `FINSIGHT_SMALL_PROVIDER` / `_MODEL` | `ollama` / `llama3.2` | Small tier |
-| `FINSIGHT_STRONG_PROVIDER` / `_MODEL` | `ollama` / `llama3.1:8b` | Strong tier (`groq` supported) |
-| `FINSIGHT_GROQ_API_KEY` | – | Groq free-tier key |
-| `FINSIGHT_EMBED_MODEL` | `nomic-embed-text` | Embeddings |
-| `FINSIGHT_CHUNK_SIZE` / `_OVERLAP` | `900` / `150` | Chunking |
-| `FINSIGHT_TOP_K_FINAL` | `5` | Chunks sent to the LLM |
-| `FINSIGHT_RERANKER_ENABLED` | `true` | Cross-encoder re-ranking |
-| `FINSIGHT_CACHE_THRESHOLD` / `_TTL_S` | `0.95` / `86400` | Semantic cache |
-| `FINSIGHT_PII_MASKING` / `FINSIGHT_INJECTION_BLOCKING` | `true` | Guardrails |
-| `FINSIGHT_API_KEY` | empty | Require `X-API-Key` when set |
-| `FINSIGHT_LLM_TIMEOUT_S` | `300` | Raise on slow CPUs |
-
-Never commit `.env`. It is already git-ignored.
+### How to access the datasets
+```bash
+python -m scripts.ingest data/sample                 # index the sample corpus
+mkdir data/raw && python -m scripts.ingest data/raw  # index your own documents
+python -m evaluation.run_eval                        # evaluate on the golden set
+# bonus, in Google Colab: !python train_lora.py --max-train 3000
+```
+Scanned PDFs must be converted first with `ocrmypdf input.pdf output.pdf`.
 
 ---
 
-## 10. Troubleshooting
+## 20. License
 
-| Problem | Fix |
-| --- | --- |
-| Almost every test fails | Expected at the start: each failure is a TODO you have not implemented yet |
-| `NotImplementedError: W1: ...` or HTTP 501 | That function is your next TODO |
-| `Ollama call failed ... Connection refused` | Start Ollama (`ollama serve`, or open the Ollama app) |
-| Answers are very slow (no GPU) | Use the free Groq tier for the strong model (see 3.3) |
-| `LLM backend unavailable ... timed out` | Set `FINSIGHT_LLM_TIMEOUT_S=600` in `.env`, or use Groq. Close other heavy apps during evaluation |
-| API errors after running `scripts.ingest` while the API was up | Restart the API, and from now on ingest with `--api http://localhost:8000` |
-| Docker container cannot reach Ollama | Keep `DOCKER_OLLAMA_URL=http://host.docker.internal:11434` (Linux: `http://172.17.0.1:11434`) |
-| Scanned PDF has no text | `ocrmypdf input.pdf output.pdf` (free), then ingest the output |
-
----
-
-## 11. License
-
-© Learnsyte Learning Private Limited (Skillfyme). All rights reserved.
+**© Learnsyte Learning Private Limited (Skillfyme). All Rights Reserved.**
